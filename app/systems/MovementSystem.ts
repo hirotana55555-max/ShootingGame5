@@ -1,8 +1,8 @@
 /**
- * 移動を管理するシステムクラス（ECS第二歩）
+ * 移動を管理するシステムクラス（最適化版）
  */
 
-import { lerp, clamp, createVector2 } from '../utils';
+import { lerp, clamp } from '../utils';
 import type { Player, Vector2 } from '../types';
 
 // ====== 定数（移動システムでのみ使用） ======
@@ -22,8 +22,7 @@ export class MovementSystem {
       down: boolean;
       touching: boolean;
       mousePos: Vector2;
-    },
-    deltaTime: number = 1 // フレーム間の時間（今回は使用しないが、将来的に拡張可能）
+    }
   ): void {
     // キーボード入力に基づく目標速度
     let targetVelX = 0;
@@ -76,8 +75,7 @@ export class MovementSystem {
 
   // オブジェクトの自動移動を更新（星、敵、弾）
   public static updateObjectMovement<T extends { position: Vector2; velocity: Vector2 }>(
-    objects: T[],
-    deltaTime: number = 1
+    objects: T[]
   ): void {
     objects.forEach(obj => {
       obj.position.y += obj.velocity.y;
