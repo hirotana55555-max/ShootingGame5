@@ -17,7 +17,9 @@ import type {
   Bullet, 
   Star 
 } from '../types';
-import { GameFactory } from '../factory/GameFactory'; // ← 追加
+import { GameFactory } from '../factory/GameFactory';
+import { EnemyFactory } from '../factory/EnemyFactory'; // ← 追加
+import { BulletFactory } from '../factory/BulletFactory'; // ← 追加
 
 // ====== 定数（Gameクラス内でのみ使用） ======
 const GAME_WIDTH = 320;
@@ -118,14 +120,8 @@ export class Game {
 
     // 弾発射
     if (this.input.shoot && now - this.lastFireTime > BULLET_FIRE_RATE) {
-      this.bullets.push({
-        position: { ...this.player.position },
-        velocity: createVector2(0, -BULLET_SPEED),
-        size: BULLET_SIZE,
-        color: '#ffff00',
-        active: true,
-        owner: 'player',
-      });
+      // ファクトリーを使って弾を生成
+      this.bullets.push(BulletFactory.createPlayerBullet(this.player.position));
       this.lastFireTime = now;
     }
 
@@ -161,17 +157,8 @@ export class Game {
 
     // 敵生成
     if (Math.random() < ENEMY_SPAWN_RATE) {
-      this.enemies.push({
-        position: createVector2(
-          Math.random() * (GAME_WIDTH - ENEMY_SIZE),
-          -ENEMY_SIZE
-        ),
-        velocity: createVector2(0, ENEMY_SPEED),
-        size: ENEMY_SIZE,
-        color: '#ff4444',
-        active: true,
-        type: 'basic',
-      });
+      // ファクトリーを使って敵を生成
+      this.enemies.push(EnemyFactory.createEnemy());
     }
 
     // 衝突検出
