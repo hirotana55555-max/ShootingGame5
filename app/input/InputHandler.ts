@@ -40,7 +40,8 @@ export class InputHandler {
   public handlePointerStart = (
     e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>
   ) => {
-    if (this.game.gameState === 'gameOver') {
+    // ★★★ 修正：gameState を getGameState() で取得 ★★★
+    if (this.game.getGameState() === 'gameOver') {
       this.resetGame();
       return;
     }
@@ -69,6 +70,15 @@ export class InputHandler {
 
   // ====== キーボード処理 ======
   public handleKeyDown = (e: KeyboardEvent) => {
+    // ★★★ 修正：gameState を getGameState() で取得 ★★★
+    if (this.game.getGameState() === 'gameOver') {
+      if (e.code === 'Space') {
+        this.resetGame();
+        e.preventDefault();
+      }
+      return;
+    }
+
     switch (e.code) {
       case 'ArrowLeft':
       case 'KeyA':

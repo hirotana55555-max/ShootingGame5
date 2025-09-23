@@ -23,7 +23,8 @@ import { BulletFactory } from '../factory/BulletFactory';
 import { GameRenderer } from '../renderer/GameRenderer';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { MovementSystem } from '../systems/MovementSystem';
-import { SpawnSystem } from '../systems/SpawnSystem'; // ← 追加
+import { SpawnSystem } from '../systems/SpawnSystem';
+import { GameStateSystem } from '../systems/GameStateSystem'; // ← 追加
 
 // ====== 定数（Gameクラス内でのみ使用） ======
 const GAME_WIDTH = 320;
@@ -40,10 +41,8 @@ const BULLET_FIRE_RATE = 120;
 
 // ====== ゲームクラス ======
 export class Game {
-  // ゲームの状態
-  public score: number = 0;
-  public hp: number = 3;
-  public gameState: 'playing' | 'gameOver' = 'playing';
+  // ゲーム状態管理システム
+  private gameStateSystem: GameStateSystem;
 
   // ゲームオブジェクト
   private player: Player;
@@ -66,6 +65,9 @@ export class Game {
   private lastFireTime: number = 0;
 
   constructor() {
+    // ゲーム状態管理システムの初期化
+    this.gameStateSystem = new GameStateSystem();
+    
     // ファクトリーを使ってプレイヤーと星を生成
     this.player = GameFactory.createPlayer();
     this.stars = GameFactory.createStars();
@@ -78,7 +80,8 @@ export class Game {
 
   // === ゲーム更新 ===
   public update() {
-    if (this.gameState === 'gameOver') return;
+    // ゲームがプレイ中でなければ更新しない
+    if (!this.gameStateSystem.isPlaying()) return;
 
     const now = Date.now();
 
@@ -97,16 +100,11 @@ export class Game {
     MovementSystem.updateObjectMovement(this.bullets);
     MovementSystem.updateObjectMovement(this.enemies);
 
-    // ★★★ 生成システムに委譲 ★★★
-    // オブジェクトのフィルタリング
+    // 生成システムに委譲
     this.stars = SpawnSystem.filterStars(this.stars, GAME_HEIGHT);
     this.bullets = SpawnSystem.filterBullets(this.bullets, GAME_HEIGHT);
     this.enemies = SpawnSystem.filterEnemies(this.enemies, GAME_HEIGHT, ENEMY_SIZE);
-
-    // 星の補充
     this.stars = SpawnSystem.replenishStars(this.stars, STAR_COUNT);
-
-    // 敵生成
     this.enemies = SpawnSystem.spawnEnemy(this.enemies, ENEMY_SPAWN_RATE);
 
     // 衝突検出システムに委譲
@@ -114,19 +112,20 @@ export class Game {
       this.player,
       this.bullets,
       this.enemies,
-      this.score,
-      this.hp
+      this.gameStateSystem.getScore(),
+      this.gameStateSystem.getHp()
     );
 
     // 衝突結果を反映
     this.bullets = collisionResult.remainingBullets;
     this.enemies = collisionResult.remainingEnemies;
-    this.score = collisionResult.newScore;
-    this.hp = collisionResult.newHp;
     
-    if (collisionResult.shouldGameOver) {
-      this.gameState = 'gameOver';
-    }
+    // ゲーム状態を更新
+    this.gameStateSystem.updateState(
+      collisionResult.newScore,
+      collisionResult.newHp,
+      collisionResult.shouldGameOver ? 'gameOver' : 'playing'
+    );
   }
 
   // === 描画 ===
@@ -138,20 +137,34 @@ export class Game {
       this.enemies,
       this.bullets,
       this.stars,
-      this.score,
-      this.hp,
-      this.gameState
+      this.gameStateSystem.getScore(),
+      this.gameStateSystem.getHp(),
+      this.gameStateSystem.getGameState()
     );
   }
 
   // === ゲームリセット ===
   public reset() {
+    // ゲーム状態をリセット
+    this.gameStateSystem.reset();
+    
+    // ゲームオブジェクトをリセット
     this.player = GameFactory.createPlayer();
     this.bullets = [];
     this.enemies = [];
-    this.score = 0;
-    this.hp = 3;
-    this.gameState = 'playing';
     this.initStars();
+  }
+
+  // === ゲーム状態のゲッター ===
+  public getScore(): number {
+    return this.gameStateSystem.getScore();
+  }
+
+  public getHp(): number {
+    return this.gameStateSystem.getHp();
+  }
+
+  public getGameState(): 'playing' | 'gameOver' {
+    return this.gameStateSystem.getGameState();
   }
 }
