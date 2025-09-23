@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Game } from './core/Game';
 import { InputHandler } from './input/InputHandler';
 import { GameLoop } from './core/GameLoop';
 import GameComponent from './components/GameComponent';
+import { useGameStore } from './store/GameStore';
 
 // ====== メインコンポーネント ======
 export default function SpaceShooterGame() {
@@ -14,10 +15,8 @@ export default function SpaceShooterGame() {
   const inputHandlerRef = useRef<InputHandler | null>(null);
   const gameLoopInstanceRef = useRef<GameLoop | null>(null);
 
-  // UIに表示する状態のみを useState で管理
-  const [score, setScore] = useState(0);
-  const [hp, setHp] = useState(3);
-  const [gameState, setGameState] = useState<'playing' | 'gameOver'>('playing');
+  // ストアから状態を取得
+  const { score, hp, gameState } = useGameStore(gameRef.current);
 
   // ゲームの初期化とループ開始
   useEffect(() => {
@@ -30,9 +29,9 @@ export default function SpaceShooterGame() {
       gameRef.current,
       canvasRef,
       gameLoopRef,
-      setScore,
-      setHp,
-      setGameState
+      () => {}, // setScore（不要：ストアが自動同期）
+      () => {}, // setHp（不要：ストアが自動同期）
+      () => {}  // setGameState（不要：ストアが自動同期）
     );
     gameLoopInstanceRef.current.start();
 
