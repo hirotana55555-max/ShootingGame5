@@ -1,5 +1,8 @@
 リファクタリング途中のシューティング土台
 
+参照
+/home/hirotana55555-max/ShootingGame5/.ai-context.md
+
 ECSアーキテクチャにする前段階準備
 これから、各AIに指示出し予定
 

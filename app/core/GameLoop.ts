@@ -48,9 +48,9 @@ export class GameLoop {
       this.game.update();
 
       // UIに表示する状態を同期
-      if (this.game.score !== undefined) this.setScore(this.game.score);
-      if (this.game.hp !== undefined) this.setHp(this.game.hp);
-      if (this.game.gameState !== undefined) this.setGameState(this.game.gameState);
+      this.setScore(this.game.getScore());
+      this.setHp(this.game.getHp());
+      this.setGameState(this.game.getGameState());
 
       // 描画
       this.game.render(ctx);
