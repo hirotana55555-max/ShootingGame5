@@ -11,3 +11,14 @@
  */
 export const clamp = (v: number, min: number, max: number): number => 
   Math.max(min, Math.min(max, v));
+
+/**
+ * 2点間のユークリッド距離を計算します
+ * @param a - 始点ベクトル
+ * @param b - 終点ベクトル
+ * @returns 2点間の距離
+ * @example
+ * distance({x: 0, y: 0}, {x: 3, y: 4}) // 5
+ */
+export const distance = (a: Vector2, b: Vector2): number =>
+  Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);

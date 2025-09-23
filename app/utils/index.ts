@@ -3,3 +3,4 @@
  */
 
 export * from './mathUtils';
+export * from './vectorUtils'; // ← 追加
