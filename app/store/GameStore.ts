@@ -1,5 +1,5 @@
 /**
- * ゲームの状態を管理するストア
+ * ゲームの状態を管理するストア（修正版）
  */
 
 import { useState, useEffect } from 'react';
@@ -20,16 +20,25 @@ export function useGameStore(game: Game | null) {
   useEffect(() => {
     if (!game) return;
 
-    // 初期状態を設定
-    setScore(game.score);
-    setHp(game.hp);
-    setGameState(game.gameState);
+    // 初期状態を設定（ゲッターメソッドを使用）
+    setScore(game.getScore());
+    setHp(game.getHp());
+    setGameState(game.getGameState());
 
     // ゲームの状態が変更されたときにストアを更新（ポーリング）
     const interval = setInterval(() => {
-      setScore(prev => game.score !== prev ? game.score : prev);
-      setHp(prev => game.hp !== prev ? game.hp : prev);
-      setGameState(prev => game.gameState !== prev ? game.gameState : prev);
+      setScore(prev => {
+        const currentScore = game.getScore();
+        return currentScore !== prev ? currentScore : prev;
+      });
+      setHp(prev => {
+        const currentHp = game.getHp();
+        return currentHp !== prev ? currentHp : prev;
+      });
+      setGameState(prev => {
+        const currentGameState = game.getGameState();
+        return currentGameState !== prev ? currentGameState : prev;
+      });
     }, 16); // 約60fps
 
     return () => clearInterval(interval);
