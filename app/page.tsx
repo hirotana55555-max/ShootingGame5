@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
+import { clamp } from './utils'; // ← clampを外部からインポート
 
 // ====== 型定義 ======
 interface Vector2 {
@@ -44,8 +45,7 @@ const BULLET_FIRE_RATE = 120;
 const createVector2 = (x: number, y: number): Vector2 => ({ x, y });
 const distance = (a: Vector2, b: Vector2) =>
   Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-const clamp = (v: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, v));
+// ← clampはutils/mathUtils.tsに移動済み
 const isColliding = (a: GameObject, b: GameObject) =>
   distance(a.position, b.position) < (a.size + b.size) / 2;
 const lerp = (start: number, end: number, factor: number) =>
