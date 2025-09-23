@@ -20,7 +20,9 @@ import type {
 import { GameFactory } from '../factory/GameFactory';
 import { EnemyFactory } from '../factory/EnemyFactory';
 import { BulletFactory } from '../factory/BulletFactory';
-import { GameRenderer } from '../renderer/GameRenderer'; // ← 追加
+import { GameRenderer } from '../renderer/GameRenderer';
+import { CollisionSystem } from '../systems/CollisionSystem';
+import { MovementSystem } from '../systems/MovementSystem'; // ← 追加
 
 // ====== 定数（Gameクラス内でのみ使用） ======
 const GAME_WIDTH = 320;
@@ -79,45 +81,8 @@ export class Game {
 
     const now = Date.now();
 
-    // プレイヤー移動
-    let targetVelX = 0;
-    let targetVelY = 0;
-    if (this.input.left) targetVelX -= PLAYER_SPEED;
-    if (this.input.right) targetVelX += PLAYER_SPEED;
-    if (this.input.up) targetVelY -= PLAYER_SPEED;
-    if (this.input.down) targetVelY += PLAYER_SPEED;
-
-    if (this.input.touching) {
-      const dx = this.input.mousePos.x - this.player.position.x;
-      const dy = this.input.mousePos.y - this.player.position.y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist > 8) {
-        const factor = Math.min(1, dist / 60);
-        targetVelX = dx * 0.15 * factor;
-        targetVelY = dy * 0.15 * factor;
-        const speed = Math.sqrt(
-          targetVelX * targetVelX + targetVelY * targetVelY
-        );
-        if (speed > PLAYER_SPEED) {
-          targetVelX = (targetVelX / speed) * PLAYER_SPEED;
-          targetVelY = (targetVelY / speed) * PLAYER_SPEED;
-        }
-      }
-    }
-    this.player.velocity.x = lerp(this.player.velocity.x, targetVelX, 0.15);
-    this.player.velocity.y = lerp(this.player.velocity.y, targetVelY, 0.15);
-    this.player.position.x += this.player.velocity.x;
-    this.player.position.y += this.player.velocity.y;
-    this.player.position.x = clamp(
-      this.player.position.x,
-      this.player.size / 2,
-      GAME_WIDTH - this.player.size / 2
-    );
-    this.player.position.y = clamp(
-      this.player.position.y,
-      this.player.size / 2,
-      GAME_HEIGHT - this.player.size / 2
-    );
+    // ★★★ 移動システムに委譲 ★★★
+    MovementSystem.updatePlayerMovement(this.player, this.input);
 
     // 弾発射
     if (this.input.shoot && now - this.lastFireTime > BULLET_FIRE_RATE) {
@@ -126,14 +91,16 @@ export class Game {
       this.lastFireTime = now;
     }
 
+    // ★★★ オブジェクトの自動移動を移動システムに委譲 ★★★
+    MovementSystem.updateObjectMovement(this.stars);
+    MovementSystem.updateObjectMovement(this.bullets);
+    MovementSystem.updateObjectMovement(this.enemies);
+
     // オブジェクトの更新・削除
-    this.stars.forEach((s) => (s.position.y += s.velocity.y));
     this.stars = this.stars.filter((s) => s.position.y > -s.size && s.position.y < GAME_HEIGHT + s.size);
-    this.bullets.forEach((b) => (b.position.y += b.velocity.y));
     this.bullets = this.bullets.filter(
       (b) => b.position.y > -20 && b.position.y < GAME_HEIGHT + 20
     );
-    this.enemies.forEach((e) => (e.position.y += e.velocity.y));
     this.enemies = this.enemies.filter(
       (e) => e.position.y < GAME_HEIGHT + e.size + 10
     );
@@ -162,33 +129,24 @@ export class Game {
       this.enemies.push(EnemyFactory.createEnemy());
     }
 
-    // 衝突検出
-    this.bullets = this.bullets.filter((b) => {
-      if (b.owner === 'player') {
-        let hit = false;
-        this.enemies = this.enemies.filter((e) => {
-          if (isColliding(b, e)) {
-            hit = true;
-            this.score += 100;
-            return false;
-          }
-          return true;
-        });
-        return !hit;
-      }
-      return true;
-    });
+    // 衝突検出システムに委譲
+    const collisionResult = CollisionSystem.processCollisions(
+      this.player,
+      this.bullets,
+      this.enemies,
+      this.score,
+      this.hp
+    );
 
-    this.enemies = this.enemies.filter((e) => {
-      if (isColliding(this.player, e)) {
-        this.hp--;
-        if (this.hp <= 0) {
-          this.gameState = 'gameOver';
-        }
-        return false;
-      }
-      return true;
-    });
+    // 衝突結果を反映
+    this.bullets = collisionResult.remainingBullets;
+    this.enemies = collisionResult.remainingEnemies;
+    this.score = collisionResult.newScore;
+    this.hp = collisionResult.newHp;
+    
+    if (collisionResult.shouldGameOver) {
+      this.gameState = 'gameOver';
+    }
   }
 
   // === 描画 ===
