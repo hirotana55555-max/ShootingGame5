@@ -1,32 +1,15 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import { clamp, createVector2, distance, lerp, isColliding } from './utils'; // ← isCollidingを追加でインポート
-
-// ====== 型定義 ======
-interface Vector2 {
-  x: number;
-  y: number;
-}
-interface GameObject {
-  position: Vector2;
-  velocity: Vector2;
-  size: number;
-  color: string;
-  active: boolean;
-}
-interface Player extends GameObject {
-  health: number;
-}
-interface Enemy extends GameObject {
-  type: 'basic';
-}
-interface Bullet extends GameObject {
-  owner: 'player' | 'enemy';
-}
-interface Star extends GameObject {
-  brightness: number;
-}
+import { clamp, createVector2, distance, lerp, isColliding } from './utils';
+import type { 
+  Vector2, 
+  GameObject, 
+  Player, 
+  Enemy, 
+  Bullet, 
+  Star 
+} from './types';
 
 // ====== 定数 ======
 const GAME_WIDTH = 320;
@@ -42,11 +25,7 @@ const ENEMY_SPAWN_RATE = 0.015;
 const BULLET_FIRE_RATE = 120;
 
 // ====== ユーティリティ ======
-// ← createVector2はutils/vectorUtils.tsに移動済み
-// ← distanceはutils/mathUtils.tsに移動済み
-// ← clampはutils/mathUtils.tsに移動済み
-// ← lerpはutils/mathUtils.tsに移動済み
-// ← isCollidingはutils/collisionUtils.tsに移動済み
+// ← すべてのユーティリティ関数はutils/に移動済み
 
 // ====== ゲームクラス ======
 // ゲームの全ロジックと状態をカプセル化
@@ -164,7 +143,7 @@ class Game {
 
     // オブジェクトの更新・削除
     this.stars.forEach((s) => (s.position.y += s.velocity.y));
-    this.stars = this.stars.filter((s) => s.position.y < GAME_HEIGHT + s.size);
+    this.stars = this.stars.filter((s) => s.position.y > -s.size && s.position.y < GAME_HEIGHT + s.size);
     this.bullets.forEach((b) => (b.position.y += b.velocity.y));
     this.bullets = this.bullets.filter(
       (b) => b.position.y > -20 && b.position.y < GAME_HEIGHT + 20
@@ -173,6 +152,24 @@ class Game {
     this.enemies = this.enemies.filter(
       (e) => e.position.y < GAME_HEIGHT + e.size + 10
     );
+
+    // ★★★ 星の補充ロジック ★★★
+    if (this.stars.length < STAR_COUNT) {
+      const missingCount = STAR_COUNT - this.stars.length;
+      for (let i = 0; i < missingCount; i++) {
+        this.stars.push({
+          position: createVector2(
+            Math.random() * GAME_WIDTH,
+            -Math.random() * 100 // 画面上部から出現
+          ),
+          velocity: createVector2(0, Math.random() * 1.5 + 0.3),
+          size: Math.random() * 2 + 0.5,
+          color: '#fff',
+          active: true,
+          brightness: Math.random() * 0.8 + 0.2,
+        });
+      }
+    }
 
     // 敵生成
     if (Math.random() < ENEMY_SPAWN_RATE) {

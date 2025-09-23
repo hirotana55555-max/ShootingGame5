@@ -3,7 +3,7 @@
  */
 
 import { distance } from './mathUtils';
-import type { GameObject } from '../page'; // ← 型だけをインポート（実行時依存なし）
+import type { GameObject } from '../types'; // ← page.tsxからではなくtypes.tsからインポート！
 
 /**
  * 2つのゲームオブジェクトが衝突しているかを判定します
