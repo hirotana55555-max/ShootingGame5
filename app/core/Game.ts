@@ -22,7 +22,8 @@ import { EnemyFactory } from '../factory/EnemyFactory';
 import { BulletFactory } from '../factory/BulletFactory';
 import { GameRenderer } from '../renderer/GameRenderer';
 import { CollisionSystem } from '../systems/CollisionSystem';
-import { MovementSystem } from '../systems/MovementSystem'; // ← 追加
+import { MovementSystem } from '../systems/MovementSystem';
+import { SpawnSystem } from '../systems/SpawnSystem'; // ← 追加
 
 // ====== 定数（Gameクラス内でのみ使用） ======
 const GAME_WIDTH = 320;
@@ -81,7 +82,7 @@ export class Game {
 
     const now = Date.now();
 
-    // ★★★ 移動システムに委譲 ★★★
+    // 移動システムに委譲
     MovementSystem.updatePlayerMovement(this.player, this.input);
 
     // 弾発射
@@ -91,43 +92,22 @@ export class Game {
       this.lastFireTime = now;
     }
 
-    // ★★★ オブジェクトの自動移動を移動システムに委譲 ★★★
+    // オブジェクトの自動移動を移動システムに委譲
     MovementSystem.updateObjectMovement(this.stars);
     MovementSystem.updateObjectMovement(this.bullets);
     MovementSystem.updateObjectMovement(this.enemies);
 
-    // オブジェクトの更新・削除
-    this.stars = this.stars.filter((s) => s.position.y > -s.size && s.position.y < GAME_HEIGHT + s.size);
-    this.bullets = this.bullets.filter(
-      (b) => b.position.y > -20 && b.position.y < GAME_HEIGHT + 20
-    );
-    this.enemies = this.enemies.filter(
-      (e) => e.position.y < GAME_HEIGHT + e.size + 10
-    );
+    // ★★★ 生成システムに委譲 ★★★
+    // オブジェクトのフィルタリング
+    this.stars = SpawnSystem.filterStars(this.stars, GAME_HEIGHT);
+    this.bullets = SpawnSystem.filterBullets(this.bullets, GAME_HEIGHT);
+    this.enemies = SpawnSystem.filterEnemies(this.enemies, GAME_HEIGHT, ENEMY_SIZE);
 
     // 星の補充
-    if (this.stars.length < STAR_COUNT) {
-      const missingCount = STAR_COUNT - this.stars.length;
-      for (let i = 0; i < missingCount; i++) {
-        this.stars.push({
-          position: createVector2(
-            Math.random() * GAME_WIDTH,
-            -Math.random() * 100
-          ),
-          velocity: createVector2(0, Math.random() * 1.5 + 0.3),
-          size: Math.random() * 2 + 0.5,
-          color: '#fff',
-          active: true,
-          brightness: Math.random() * 0.8 + 0.2,
-        });
-      }
-    }
+    this.stars = SpawnSystem.replenishStars(this.stars, STAR_COUNT);
 
     // 敵生成
-    if (Math.random() < ENEMY_SPAWN_RATE) {
-      // ファクトリーを使って敵を生成
-      this.enemies.push(EnemyFactory.createEnemy());
-    }
+    this.enemies = SpawnSystem.spawnEnemy(this.enemies, ENEMY_SPAWN_RATE);
 
     // 衝突検出システムに委譲
     const collisionResult = CollisionSystem.processCollisions(
