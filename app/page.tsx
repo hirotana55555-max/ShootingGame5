@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import { clamp, createVector2, distance, lerp } from './utils'; // ← lerpを追加でインポート
+import { clamp, createVector2, distance, lerp, isColliding } from './utils'; // ← isCollidingを追加でインポート
 
 // ====== 型定義 ======
 interface Vector2 {
@@ -46,9 +46,7 @@ const BULLET_FIRE_RATE = 120;
 // ← distanceはutils/mathUtils.tsに移動済み
 // ← clampはutils/mathUtils.tsに移動済み
 // ← lerpはutils/mathUtils.tsに移動済み
-const isColliding = (a: GameObject, b: GameObject) =>
-  distance(a.position, b.position) < (a.size + b.size) / 2;
-// lerp関数の定義は削除済み
+// ← isCollidingはutils/collisionUtils.tsに移動済み
 
 // ====== ゲームクラス ======
 // ゲームの全ロジックと状態をカプセル化

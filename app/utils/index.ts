@@ -3,4 +3,5 @@
  */
 
 export * from './mathUtils';
-export * from './vectorUtils'; // ← 追加
+export * from './vectorUtils';
+export * from './collisionUtils'; // ← 追加
