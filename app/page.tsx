@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Game } from './core/Game';
 import { InputHandler } from './input/InputHandler';
+import { GameLoop } from './core/GameLoop';
 
 // ====== メインコンポーネント ======
 export default function SpaceShooterGame() {
@@ -10,56 +11,40 @@ export default function SpaceShooterGame() {
   const gameLoopRef = useRef<number>();
   const gameRef = useRef<Game | null>(null);
   const inputHandlerRef = useRef<InputHandler | null>(null);
+  const gameLoopInstanceRef = useRef<GameLoop | null>(null);
 
   // UIに表示する状態のみを useState で管理
   const [score, setScore] = useState(0);
   const [hp, setHp] = useState(3);
   const [gameState, setGameState] = useState<'playing' | 'gameOver'>('playing');
 
-  // ゲームループ
-  const loop = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      gameLoopRef.current = requestAnimationFrame(loop);
-      return;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx || !gameRef.current) {
-      gameLoopRef.current = requestAnimationFrame(loop);
-      return;
-    }
-
-    // ゲームロジックを更新
-    gameRef.current.update();
-
-    // UIに表示する状態を同期
-    if (score !== gameRef.current.score) setScore(gameRef.current.score);
-    if (hp !== gameRef.current.hp) setHp(gameRef.current.hp);
-    if (gameState !== gameRef.current.gameState)
-      setGameState(gameRef.current.gameState);
-
-    // 描画
-    gameRef.current.render(ctx);
-
-    gameLoopRef.current = requestAnimationFrame(loop);
-  };
-
-  // ゲームの初期化とループ開始（入力ハンドラーも同時に初期化）
+  // ゲームの初期化とループ開始
   useEffect(() => {
+    // ゲームと入力ハンドラーの初期化
     gameRef.current = new Game();
     inputHandlerRef.current = new InputHandler(gameRef.current, canvasRef);
 
-    gameLoopRef.current = requestAnimationFrame(loop);
+    // ゲームループの初期化
+    gameLoopInstanceRef.current = new GameLoop(
+      gameRef.current,
+      canvasRef,
+      gameLoopRef,
+      setScore,
+      setHp,
+      setGameState
+    );
+    gameLoopInstanceRef.current.start();
 
     // キーボードイベント
     window.addEventListener('keydown', inputHandlerRef.current.handleKeyDown);
     window.addEventListener('keyup', inputHandlerRef.current.handleKeyUp);
 
     return () => {
-      if (gameLoopRef.current) {
-        cancelAnimationFrame(gameLoopRef.current);
+      // ゲームループ停止
+      if (gameLoopInstanceRef.current) {
+        gameLoopInstanceRef.current.stop();
       }
+      // イベントリスナー削除
       if (inputHandlerRef.current) {
         window.removeEventListener('keydown', inputHandlerRef.current.handleKeyDown);
         window.removeEventListener('keyup', inputHandlerRef.current.handleKeyUp);
@@ -100,13 +85,13 @@ export default function SpaceShooterGame() {
         ref={canvasRef}
         width={320}
         height={568}
-        onMouseDown={handlePointerStart}        // ← 関数でラップ
-        onMouseUp={handlePointerEnd}            // ← 関数でラップ
-        onMouseMove={handlePointerMove}         // ← 関数でラップ
-        onMouseLeave={handlePointerEnd}         // ← 関数でラップ
-        onTouchStart={handlePointerStart}       // ← 関数でラップ
-        onTouchMove={handlePointerMove}         // ← 関数でラップ
-        onTouchEnd={handlePointerEnd}           // ← 関数でラップ
+        onMouseDown={handlePointerStart}
+        onMouseUp={handlePointerEnd}
+        onMouseMove={handlePointerMove}
+        onMouseLeave={handlePointerEnd}
+        onTouchStart={handlePointerStart}
+        onTouchMove={handlePointerMove}
+        onTouchEnd={handlePointerEnd}
         tabIndex={0}
         className="border-2 border-cyan-400 rounded-lg shadow-2xl cursor-crosshair touch-none focus:border-yellow-400 focus:outline-none bg-black"
         style={{
@@ -118,7 +103,7 @@ export default function SpaceShooterGame() {
       />
       <div className="mt-4 text-center">
         <button
-          onClick={handleResetGame}             // ← 関数でラップ
+          onClick={handleResetGame}
           className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold rounded-lg transition-all transform hover:scale-105 shadow-lg"
         >
           🔄 ゲームリセット
